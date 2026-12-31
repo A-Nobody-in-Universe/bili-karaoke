@@ -1,0 +1,4 @@
+yt-dlp>=2024.10.0
+numpy>=1.26
+audio-separator>=0.20.0
+onnxruntime-directml>=1.20.0

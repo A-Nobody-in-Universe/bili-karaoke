@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>B站跟唱助手</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="grow">
+      <h1>B站跟唱助手 · 设置</h1>
+      <p id="video-status" class="muted small-text">打开 B 站视频页后，页面右下角会出现「我要唱歌」按钮；本面板只做具体设置，可开可不开</p>
+    </div>
+    <span id="conn-dot" class="dot" title="视频连接状态"></span>
+  </header>
+
+  <section class="card">
+    <div class="row between">
+      <label class="label" for="device-select">麦克风设备</label>
+      <button id="btn-refresh" class="btn small" type="button">刷新设备</button>
+    </div>
+    <select id="device-select" title="选择麦克风输入设备"></select>
+    <button id="btn-mic" class="btn primary block" type="button">开启麦克风</button>
+    <div class="row between monitor-row">
+      <label class="check"><input id="mic-monitor" type="checkbox"> 外放麦克风声音</label>
+      <span class="row monitor-vol-wrap">
+        <input id="mic-monitor-vol" type="range" min="0" max="100" step="5" value="50" title="外放音量">
+        <span id="mic-monitor-pct" class="mono small-text">50%</span>
+      </span>
+    </div>
+    <p class="muted small-text">开启后麦克风声音会从扬声器/耳机实时放出（需开启麦克风或点「我要唱歌」），内置 80Hz 高通与噪声门（安静时自动压掉底噪）。外放音箱时请调小音量或戴耳机，避免啸叫。</p>
+    <p id="mic-msg" class="muted small-text">麦克风由后台采集，关闭侧边栏不会中断；也可以直接在 B 站页面点「我要唱歌」一键开启。</p>
+  </section>
+
+  <section class="card">
+    <div class="row between">
+      <span class="label">输入电平</span>
+      <span id="level-db" class="mono">-- dBFS</span>
+    </div>
+    <div class="meter big"><div id="level-fill" class="fill"></div></div>
+    <div class="row between">
+      <span id="peak-text" class="muted small-text">峰值 --</span>
+      <span id="pitch-text" class="pitch">音高：—</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row between">
+      <span class="label">跟唱评分</span>
+      <label class="check"><input id="score-check" type="checkbox" checked> 播放时统计</label>
+    </div>
+    <div class="score-grid">
+      <div><div class="muted small-text">覆盖度</div><div id="score-cov" class="score-num">—</div></div>
+      <div><div class="muted small-text">稳定度</div><div id="score-stab" class="score-num">—</div></div>
+      <div><div class="muted small-text">命中率</div><div id="score-hit" class="score-num">—</div></div>
+      <div><div class="muted small-text">总分</div><div id="score-total" class="score-num total">—</div></div>
+      <div><div class="muted small-text">等级</div><div id="score-grade" class="score-num">—</div></div>
+    </div>
+    <div class="row gap">
+      <button id="btn-reset" class="btn" type="button">重新计分</button>
+      <button id="btn-save" class="btn" type="button">保存成绩</button>
+    </div>
+    <p id="score-diag" class="muted small-text"></p>
+    <p class="muted small-text">参考模式口径：命中率 60%（与参考音高偏差 ≤ 阈值音分）+ 覆盖度 25%（参考有声帧中你唱出的比例）+ 稳定度 15%，至少 10 帧出分；音高差按八度折叠，允许低/高八度演唱。无参考时为旧口径：覆盖度 60% + 稳定度 40%。</p>
+  </section>
+
+  <section class="card">
+    <div class="row between">
+      <span class="label">参考旋律</span>
+      <span id="ref-mode" class="ref-badge">无参考</span>
+    </div>
+    <div class="row gap wrap">
+      <button id="btn-ref-gen" class="btn primary" type="button">一键生成参考</button>
+      <button id="btn-ref-import" class="btn" type="button">导入已生成文件</button>
+      <input id="ref-file" type="file" accept=".json,application/json" hidden>
+      <button id="btn-ref-clear" class="btn" type="button" disabled>清除参考</button>
+    </div>
+    <p id="ref-gen-msg" class="muted small-text">直接在 B 站页面右下角点「我要唱歌」即可自动生成参考并弹出跟唱悬浮窗；这里也可手动触发。首次使用需先在电脑上双击 ref-builder 文件夹里的 start_ref_helper.bat 启动本地参考助手（保持窗口打开）。</p>
+    <div class="row between">
+      <label class="muted small-text" for="ref-threshold">命中阈值</label>
+      <select id="ref-threshold" title="与参考音高偏差多少音分以内算命中">
+        <option value="100">标准 ±100 音分</option>
+        <option value="50">严格 ±50 音分</option>
+      </select>
+    </div>
+    <p id="ref-info" class="muted small-text">当前为无参考评分。在 B 站视频页用 ref-builder/build_ref.py 对该视频生成 .bkref.json 后导入，参考会绑定到当前视频（含分 P），再次打开自动生效。</p>
+  </section>
+
+  <section class="card">
+    <div class="row between">
+      <span class="label">录音</span>
+      <span id="rec-time" class="mono muted">00:00</span>
+    </div>
+    <div class="row gap wrap">
+      <button id="btn-rec" class="btn rec" type="button" disabled>开始录音</button>
+      <span id="rec-msg" class="muted small-text grow">16-bit 单声道 WAV，保存到浏览器下载目录</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="row between">
+      <span class="label">历史成绩</span>
+      <button id="btn-clear-history" class="btn small" type="button">清空</button>
+    </div>
+    <ul id="history-list" class="history"><li class="muted small-text">暂无记录</li></ul>
+  </section>
+
+  <footer class="muted small-text">音频全程本机处理 · 麦克风与评分在后台运行（关闭侧边栏不中断）· Chrome/Edge 116+ · 仅用于个人练唱</footer>
+
+  <script src="sidepanel.js" type="module"></script>
+</body>
+</html>
